@@ -87,14 +87,23 @@ function initCursor() {
   if (!matchMedia("(pointer: fine)").matches) return;
   const root = $(".cursor"), dot = $(".cursor__dot"), ring = $(".cursor__ring"), label = $(".cursor__label");
   if (!root) return;
-  document.documentElement.classList.add("has-cursor");
-  let mx = -100, my = -100, rx = -100, ry = -100;
+  const html = document.documentElement;
+  let mx = -100, my = -100, rx = -100, ry = -100, seen = false;
+  // Show the custom cursor and hide the system one together, never one without the other.
+  const show = () => { root.classList.remove("is-hidden"); html.classList.add("has-cursor"); };
+  const hide = () => { root.classList.add("is-hidden"); html.classList.remove("has-cursor"); };
+  root.classList.add("is-hidden"); // until we know where the mouse is, keep the system cursor
   window.addEventListener("pointermove", (e) => {
+    if (e.pointerType && e.pointerType !== "mouse" && e.pointerType !== "pen") return;
     mx = e.clientX; my = e.clientY;
+    if (!seen) { seen = true; rx = mx; ry = my; } // first move: snap the ring, no fly-in from the corner
     dot.style.transform = `translate3d(${mx}px, ${my}px, 0)`;
-    root.classList.remove("is-hidden");
+    show();
   }, { passive: true });
-  document.documentElement.addEventListener("pointerleave", () => root.classList.add("is-hidden"));
+  html.addEventListener("pointerleave", hide);
+  window.addEventListener("blur", hide); // e.g. a link opened a new tab or a PDF
+  document.addEventListener("visibilitychange", () => { if (document.hidden) hide(); });
+  window.addEventListener("pageshow", (e) => { if (e.persisted) { seen = false; hide(); } }); // back/forward cache
   document.addEventListener("pointerover", (e) => {
     // Inside [data-cursor-off] something else acts as the cursor (the portrait lens).
     root.classList.toggle("is-off", !!e.target.closest("[data-cursor-off]"));

@@ -176,7 +176,8 @@ em {
 .cursor { display: none; }
 @media (pointer: fine) {
   .js .cursor { display: block; }
-  .cursor { position: fixed; inset: 0; z-index: 95; pointer-events: none; }
+  /* Top-most layer, so no loader, overlay or modal can ever cover the cursor */
+  .cursor { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; }
   .cursor__dot, .cursor__ring {
     position: fixed; left: 0; top: 0; border-radius: 50%;
     transform: translate3d(-100px, -100px, 0);
@@ -201,8 +202,12 @@ em {
   .cursor.has-label .cursor__label { opacity: 1; }
   .cursor.has-label .cursor__dot { opacity: 0; }
   .cursor.is-hidden, .cursor.is-off { opacity: 0; }
-  /* hide the system cursor only once the custom one has booted (motion.js adds .has-cursor) */
+  /* Hide the system cursor ONLY while the custom one is actually visible.
+     motion.js adds .has-cursor after the first mouse move and removes it whenever
+     the custom cursor is hidden, so there is always exactly one pointer on screen. */
   .has-cursor, .has-cursor * { cursor: none !important; }
+  /* Over the portrait the custom cursor steps aside for the lens: show a native crosshair instead */
+  .has-cursor [data-cursor-off], .has-cursor [data-cursor-off] * { cursor: crosshair !important; }
 }
 
 /* Nav */
